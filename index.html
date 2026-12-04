@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mido Link View & Control</title>
+  <style>
+    :root {
+      --bg-dark: #160726;
+      --bg-card: #240b3d;
+      --purple-main: #7b2cbf;
+      --purple-bright: #9d4edd;
+      --purple-soft: #c77dff;
+      --text-light: #f8f5ff;
+      --text-muted: #cbb6e8;
+      --border-purple: #4a148c;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px 16px 48px;
+      background: linear-gradient(180deg, #120420 0%, var(--bg-dark) 100%);
+      color: var(--text-light);
+      min-height: 100vh;
+    }
+
+    .header {
+      text-align: center;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-purple);
+      margin-bottom: 14px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--purple-soft);
+    }
+
+    .header p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .mode-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--purple-bright);
+      background: #1a072e;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--purple-main), var(--purple-bright));
+      color: #fff;
+      border-color: var(--purple-soft);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-purple);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 16px;
+      color: var(--purple-soft);
+    }
+
+    .live-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: #140524;
+      border: 1px solid var(--purple-soft);
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 10px;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .link-box {
+      padding: 10px;
+      border-radius: 10px;
+      background: #120420;
+      border: 1px dashed var(--purple-bright);
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-all;
+      margin-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--purple-soft);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-purple);
+      background: #140524;
+      color: var(--text-light);
+      font-size: 14px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    button.action-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--purple-main), var(--purple-bright));
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    button.secondary {
+      background: #36105c;
+      border: 1px solid var(--purple-bright);
+    }
+
+    .row-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .row-btns button {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    .locked-note {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #2b0d49;
+      border: 1px solid var(--purple-bright);
+      color: var(--purple-soft);
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--purple-bright);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      z-index: 9999;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="header">
+    <h1>Mido Link View & Control</h1>
+    <p>لينك ينقل الحالة والأمر للشاشة • مشاهدة فقط وتحكم</p>
+  </div>
+
+  <div class="mode-bar">
+    <button type="button" id="btn-view" class="mode-btn">مشاهدة فقط</button>
+    <button type="button" id="btn-ctrl" class="mode-btn">تحكم</button>
+  </div>
+
+  <!-- شاشة العرض المباشر اللي بتظهر للتليفون التاني -->
+  <section class="card">
+    <h2 class="card-title">شاشة العرض على الهاتف</h2>
+    <div id="mode-indicator" class="link-box">الوضع: جاري التحديد...</div>
+    <div id="screen-output" class="live-box">لا توجد بيانات في الرابط بعد.</div>
+    <label>الرابط الجاهز للنسخ والإرسال عبر واتساب أو أي تطبيق</label>
+    <div id="generated-link" class="link-box"></div>
+    <div class="row-btns">
+      <button type="button" class="action-btn secondary" onclick="copyGeneratedLink()">نسخ اللينك</button>
+      <button type="button" class="action-btn" onclick="shareViaWhatsApp()">إرسال على واتساب</button>
+    </div>
+  </section>
+
+  <!-- لوحة التحكم -->
+  <section class="card">
+    <h2 class="card-title">إعداد رسالة أو أمر في اللينك</h2>
+    <div id="lock-banner" class="locked-note" style="display:none;">
+      وضع <strong>مشاهدة فقط</strong> مفعل: الحقول مقفولة لتجنب التعديل بالخطأ. اضغط <strong>تحكم</strong> للتعديل.
+    </div>
+
+    <div id="ctrl-form">
+      <label for="phone-title">اسم الجهاز أو العنوان</label>
+      <input id="phone-title" type="text" value="هاتف البيت" />
+
+      <label for="cmd-kind">نوع الحالة أو الإجراء</label>
+      <select id="cmd-kind">
+        <option value="حالة / متابعة">حالة / متابعة</option>
+        <option value="تنبيه مهم">تنبيه مهم</option>
+        <option value="أمر / مهمة">أمر / مهمة</option>
+      </select>
+
+      <label for="cmd-text">النص أو التفاصيل اللي هتظهر على الشاشة</label>
+      <textarea id="cmd-text" rows="3" placeholder="اكتب هنا الحالة أو الأمر المطلوب ظهوره على شاشة التليفون..."></textarea>
+
+      <button type="button" class="action-btn" onclick="updateLinkPayload()">تحديث الشاشة وتوليد اللينك</button>
+    </div>
+  </section>
+
+  <script>
+    let currentMode = "view";
+    let currentState = {
+      title: "هاتف البيت",
+      kind: "حالة / متابعة",
+      text: "الشاشة جاهزة لاستقبال أي حالة أو أمر عبر الرابط.",
+      updatedAt: new Date().toLocaleTimeString("ar-EG")
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2000);
+    }
+
+    function encodePayload(obj) {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+    }
+
+    function decodePayload(str) {
+      return JSON.parse(decodeURIComponent(escape(atob(str))));
+    }
+
+    function buildShareUrl(mode, stateObj) {
+      const base = window.location.href.split("?")[0];
+      const packed = encodeURIComponent(encodePayload(stateObj));
+      return `${base}?mode=${encodeURIComponent(mode)}&data=${packed}`;
+    }
+
+    function renderUI() {
+      const isCtrl = currentMode === "control";
+      document.getElementById("btn-view").classList.toggle("active", !isCtrl);
+      document.getElementById("btn-ctrl").classList.toggle("active", isCtrl);
+      document.getElementById("mode-indicator").textContent = isCtrl
+        ? "الوضع الحالي: تحكم (يمكنك تعديل المحتوى وتوليد رابط جديد)"
+        : "الوضع الحالي: مشاهدة فقط (عرض المحتوى الوارد دون تعديل)";
+
+      document.getElementById("lock-banner").style.display = isCtrl ? "none" : "block";
+      document.getElementById("ctrl-form").style.opacity = isCtrl ? "1" : "0.55";
+      document.querySelectorAll("#ctrl-form input, #ctrl-form select, #ctrl-form textarea, #ctrl-form button").forEach((el) => {
+        el.disabled = !isCtrl;
+      });
+
+      document.getElementById("screen-output").textContent =
+        `الجهاز: ${currentState.title}\nالنوع: ${currentState.kind}\nالتفاصيل: ${currentState.text}\nآخر تحديث: ${currentState.updatedAt || ""}`;
+
+      document.getElementById("generated-link").textContent = buildShareUrl(currentMode, currentState);
+    }
+
+    function setMode(mode) {
+      currentMode = mode === "control" ? "control" : "view";
+      renderUI();
+      showToast(currentMode === "control" ? "تم تفعيل وضع التحكم" : "تم تفعيل مشاهدة فقط");
+    }
+
+    function updateLinkPayload() {
+      if (currentMode !== "control") {
+        showToast("فعّل وضع التحكم أولاً");
+        return;
+      }
+      const title = (document.getElementById("phone-title").value || "هاتف البيت").trim();
+      const kind = document.getElementById("cmd-kind").value;
+      const text = (document.getElementById("cmd-text").value || "").trim();
+      if (!text) {
+        showToast("اكتب النص أو التفاصيل أولاً");
+        return;
+      }
+      currentState = {
+        title,
+        kind,
+        text,
+        updatedAt: new Date().toLocaleTimeString("ar-EG")
+      };
+      renderUI();
+      showToast("تم تحديث اللينك والشاشة");
+    }
+
+    function copyGeneratedLink() {
+      const link = document.getElementById("generated-link").textContent.trim();
+      if (!link) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).catch(() => {});
+      }
+      showToast("تم نسخ اللينك");
+    }
+
+    function shareViaWhatsApp() {
+      const link = document.getElementById("generated-link").textContent.trim();
+      if (!link) return;
+      const msg = encodeURIComponent(`رابط المتابعة:\n${link}`);
+      window.open(`https://wa.me/?text=${msg}`, "_blank");
+    }
+
+    document.getElementById("btn-view").addEventListener("click", () => setMode("view"));
+    document.getElementById("btn-ctrl").addEventListener("click", () => setMode("control"));
+
+    (function init() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const modeParam = params.get("mode");
+        const dataParam = params.get("data");
+        if (modeParam === "control" || modeParam === "view") {
+          currentMode = modeParam;
+        }
+        if (dataParam) {
+          const parsed = decodePayload(decodeURIComponent(dataParam));
+          if (parsed && typeof parsed === "object") {
+            currentState = {
+              title: parsed.title || currentState.title,
+              kind: parsed.kind || currentState.kind,
+              text: parsed.text || currentState.text,
+              updatedAt: parsed.updatedAt || ""
+            };
+          }
+        }
+      } catch (_e) {}
+
+      document.getElementById("phone-title").value = currentState.title;
+      document.getElementById("cmd-kind").value = currentState.kind;
+      document.getElementById("cmd-text").value = currentState.text;
+      renderUI();
+    })();
+  </script>
+</body>
+</html>
+aria-controls
